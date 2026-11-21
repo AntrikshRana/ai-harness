@@ -92,3 +92,33 @@ def test_already_tried():
     model = router.route("coding",already_tried)
    
     assert model is fake_gemini
+
+
+def test_complexity_estimation():
+    registry = ModelRegistry()
+    router = ModelRouter(registry)
+
+    assert router.estimate_complexity("hello") == "low"
+    assert router.estimate_complexity(" ".join(["word"] * 20)) == "medium"
+    assert router.estimate_complexity(" ".join(["word"] * 50)) == "high"
+
+
+def test_routing_records_decision():
+    registry = ModelRegistry()
+    gemini = FakeModel(True, "gemini")
+    gpt = FakeModel(True, "gpt")
+    registry.add("gemini", gemini)
+    registry.add("gpt", gpt)
+    router = ModelRouter(registry)
+
+    model = router.route(
+        "coding",
+        [],
+        "Build a complete Python application with tests, documentation, "
+        "database integration, API endpoints, error handling, and deployment configuration",
+    )
+
+    assert model is gpt
+    assert router.last_decision["selected_model"] == "gpt"
+    assert router.last_decision["complexity"] in {"medium", "high"}
+    assert len(router.route_history) == 1
