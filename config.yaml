@@ -1,0 +1,17 @@
+models:
+  default: gemini
+  routing:
+    data_analysis: qwen
+    reasoning: gemini
+    coding: gpt
+    general: gemini
+
+harness:
+  max_retries: 3
+  enable_validation: true
+  enable_memory: true
+  routing:
+    capability_weight: 0.55
+    latency_weight: 0.15
+    cost_weight: 0.15
+    reliability_weight: 0.15

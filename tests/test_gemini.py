@@ -1,11 +1,21 @@
 from app.models.gemini import GeminiModel
-from app.models.model_registry import ModelRegistry
-gemini = GeminiModel()
 
-registry = ModelRegistry()
 
-registry.add("gemini",gemini)
+def test_gemini_adapter_requires_api_key(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    model = GeminiModel()
 
-response = registry.get("gemini").generate("What is an operating system in one sentence.")
+    assert model.name == "gemini"
+    assert model.is_available() is False
 
-print(response)
+
+def test_gemini_generate_without_key_has_clear_error(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    model = GeminiModel()
+
+    try:
+        model.generate("hello")
+    except RuntimeError as exc:
+        assert "GEMINI_API_KEY" in str(exc)
+    else:
+        raise AssertionError("Expected RuntimeError")

@@ -535,6 +535,7 @@ Create a `.env` file:
 ```env
 GEMINI_API_KEY=your_key_here
 OPENAI_API_KEY=your_key_here
+DASHSCOPE_API_KEY=your_key_here
 HF_TOKEN=your_token_here
 ```
 
