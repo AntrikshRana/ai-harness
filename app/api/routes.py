@@ -21,6 +21,7 @@ from .schemas import (
     MemoryRememberRequest,
     MemorySearchRequest,
     RoutingDecision,
+    TaskPlanResponse,
     TaskRequest,
     TaskResponse,
     EvaluationRequest,
@@ -57,6 +58,11 @@ def models(request: Request):
 def classify_task(payload: TaskRequest, request: Request):
     task_type = request.app.state.planner.plan(payload.prompt)
     return TaskResponse(task_type=task_type)
+
+
+@router.post("/tasks/plan", response_model=TaskPlanResponse)
+def create_task_plan(payload: TaskRequest, request: Request):
+    return request.app.state.planner.create_plan(payload.prompt).to_dict()
 
 
 @router.post("/chat", response_model=ChatResponse)

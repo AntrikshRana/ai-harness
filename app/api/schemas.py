@@ -34,6 +34,19 @@ class TaskResponse(BaseModel):
     task_type: str
 
 
+class PlannedTaskResponse(BaseModel):
+    id: str
+    description: str
+    task_type: str
+    depends_on: list[str]
+
+
+class TaskPlanResponse(BaseModel):
+    objective: str
+    tasks: list[PlannedTaskResponse]
+    source: str
+
+
 class ModelStatus(BaseModel):
     name: str
     available: bool

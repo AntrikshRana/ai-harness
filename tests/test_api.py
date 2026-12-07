@@ -25,6 +25,25 @@ def test_task_endpoint_uses_heuristic_without_api_key(monkeypatch):
     assert response.json() == {"task_type": "coding"}
 
 
+def test_task_plan_endpoint_returns_structured_plan(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    client = TestClient(create_app())
+
+    response = client.post(
+        "/tasks/plan",
+        json={
+            "prompt": "Analyze the dataset, then explain the trend",
+        },
+    )
+
+    assert response.status_code == 200
+    plan = response.json()
+    assert plan["objective"] == "Analyze the dataset, then explain the trend"
+    assert plan["source"] == "heuristic"
+    assert len(plan["tasks"]) == 2
+    assert plan["tasks"][1]["depends_on"] == ["task_1"]
+
+
 def test_models_endpoint_reports_adapters(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)

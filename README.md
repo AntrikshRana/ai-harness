@@ -290,6 +290,8 @@ ai-harness/
 |
 ├── app/
 │   ├── main.py
+│   ├── __main__.py
+│   ├── cli.py
 │   |
 │   ├── api/
 │   │   ├── routes.py
@@ -346,6 +348,7 @@ ai-harness/
 │   └── sample/
 |
 ├── tests/
+│   ├── test_cli.py
 │   ├── test_router.py
 │   ├── test_rag.py
 │   ├── test_tools.py
@@ -540,6 +543,59 @@ HF_TOKEN=your_token_here
 ```
 
 Never commit `.env` or API keys to Git.
+
+## 5. Run the harness
+
+The project can be used from the command line or through its local API. At least
+one provider API key must be configured for chat requests.
+
+### Interactive command line
+
+From the project directory, with the virtual environment activated:
+
+```powershell
+python -m app
+```
+
+Enter requests at the `You>` prompt and type `/exit` or `/quit` to end the
+session. You can also send a single request:
+
+```powershell
+python -m app "Explain how the model router works"
+```
+
+Use `--session-id` to keep a separate conversation context:
+
+```powershell
+python -m app --session-id demo "Remember this conversation"
+```
+
+### API and interactive browser docs
+
+Start the API locally:
+
+```powershell
+python -m uvicorn app.main:app --reload
+```
+
+Open [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for FastAPI's
+interactive Swagger UI. Use `POST /tasks/plan` to inspect the structured task
+decomposition, or try `POST /chat` with a request such as:
+
+```json
+{
+  "prompt": "Explain how the model router works",
+  "session_id": "demo"
+}
+```
+
+The Swagger page is an API explorer rather than a dedicated chat interface. A
+standalone frontend is not included yet.
+
+The task-plan endpoint returns an objective, typed subtasks, dependency IDs,
+and whether the plan came from the model or the heuristic fallback. Chat
+execution still routes the original request as one task; executing multi-task
+plans is part of the upcoming orchestration work.
 
 ---
 

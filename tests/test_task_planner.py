@@ -50,4 +50,106 @@ def test_task_planner_normalizes_response():
     reponse = planner.plan("Uppercase return")
     
     assert reponse == "coding"
+
+
+def test_create_plan_uses_structured_model_response():
+    response = """
+    {
+      "objective": "Analyze sales and report findings",
+      "tasks": [
+        {
+          "id": "analyze",
+          "description": "Analyze sales data",
+          "task_type": "data_analysis",
+          "depends_on": []
+        },
+        {
+          "id": "summarize",
+          "description": "Explain the sales trend",
+          "task_type": "reasoning",
+          "depends_on": ["analyze"]
+        }
+      ]
+    }
+    """
+    planner = TaskPlanner(FakeModel(response))
+
+    plan = planner.create_plan("Analyze sales and explain the trend")
+
+    assert plan.objective == "Analyze sales and report findings"
+    assert [task.id for task in plan.tasks] == ["analyze", "summarize"]
+    assert plan.tasks[1].depends_on == ("analyze",)
+    assert plan.source == "model"
+
+
+def test_create_plan_heuristically_decomposes_complex_prompt():
+    class UnavailableModel(FakeModel):
+        def is_available(self) -> bool:
+            return False
+
+    planner = TaskPlanner(UnavailableModel(""))
+
+    plan = planner.create_plan(
+        "Analyze the dataset, identify anomalies, explain the trend, "
+        "and generate a plot"
+    )
+
+    assert len(plan.tasks) == 4
+    assert [task.id for task in plan.tasks] == [
+        "task_1",
+        "task_2",
+        "task_3",
+        "task_4",
+    ]
+    assert [task.description for task in plan.tasks] == [
+        "Analyze the dataset",
+        "identify anomalies",
+        "explain the trend",
+        "generate a plot",
+    ]
+    assert all(task.task_type == "data_analysis" for task in plan.tasks)
+    assert plan.source == "heuristic"
+
+
+def test_create_plan_adds_dependencies_for_explicit_sequence():
+    class UnavailableModel(FakeModel):
+        def is_available(self) -> bool:
+            return False
+
+    planner = TaskPlanner(UnavailableModel(""))
+
+    plan = planner.create_plan(
+        "Analyze the data, then explain the trend"
+    )
+
+    assert plan.tasks[0].depends_on == ()
+    assert plan.tasks[1].depends_on == ("task_1",)
+
+
+def test_create_plan_falls_back_when_model_returns_cyclic_dependencies():
+    response = """
+    {
+      "objective": "Complete two dependent tasks",
+      "tasks": [
+        {
+          "id": "first",
+          "description": "First task",
+          "task_type": "reasoning",
+          "depends_on": ["second"]
+        },
+        {
+          "id": "second",
+          "description": "Second task",
+          "task_type": "coding",
+          "depends_on": ["first"]
+        }
+      ]
+    }
+    """
+    planner = TaskPlanner(FakeModel(response))
+
+    plan = planner.create_plan("Do two tasks")
+
+    assert len(plan.tasks) == 1
+    assert plan.source == "heuristic"
     
