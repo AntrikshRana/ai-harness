@@ -17,11 +17,28 @@ class ChatRequest(BaseModel):
     session_id: str = Field(default="default", min_length=1)
 
 
+class ValidationResponse(BaseModel):
+    valid: bool
+    errors: list[str]
+    checks: list[str]
+
+
+class TaskExecutionResponse(BaseModel):
+    id: str
+    description: str
+    task_type: str
+    depends_on: list[str]
+    model: str
+    response: str
+    validation: Optional[ValidationResponse] = None
+
+
 class ChatResponse(BaseModel):
     status: str
     task_type: Optional[str] = None
     model: Optional[str] = None
     tools: list[str] = Field(default_factory=list)
+    task_results: list[TaskExecutionResponse] = Field(default_factory=list)
     routing: Optional[RoutingDecision] = None
     response: str
 

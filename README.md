@@ -594,8 +594,13 @@ standalone frontend is not included yet.
 
 The task-plan endpoint returns an objective, typed subtasks, dependency IDs,
 and whether the plan came from the model or the heuristic fallback. Chat
-execution still routes the original request as one task; executing multi-task
-plans is part of the upcoming orchestration work.
+executes those subtasks in dependency order, passes prerequisite results to
+dependent tasks, and returns a section for each subtask. The `/chat` response
+also includes each task's type, dependencies, selected model, and result.
+Tasks are currently executed sequentially, including independent tasks.
+Task outputs are checked for empty or placeholder content, and explicit code
+and JSON requirements are validated. Invalid responses trigger model fallback
+when another routed model is available; failures include validation reasons.
 
 ---
 

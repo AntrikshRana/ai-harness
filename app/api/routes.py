@@ -89,6 +89,7 @@ def chat(payload: ChatRequest, request: Request):
         task_type=orchestrator.last_task if hasattr(orchestrator, "last_task") else None,
         model=orchestrator.last_model if hasattr(orchestrator, "last_model") else None,
         tools=orchestrator.last_tools if hasattr(orchestrator, "last_tools") else [],
+        task_results=getattr(orchestrator, "last_task_results", []),
         routing=(
             RoutingDecision(**request.app.state.model_router.last_decision)
             if getattr(request.app.state.model_router, "last_decision", None)

@@ -125,14 +125,26 @@ class Evaluator:
             end = time.perf_counter()
 
             model_name = getattr(self.orchestrator, "last_model", "") or "none"
+            task_results = getattr(self.orchestrator, "last_task_results", [])
+            task_models = [
+                result["model"]
+                for result in task_results
+                if result.get("model")
+            ]
+            evaluated_models = task_models or (
+                [model_name] if model_name != "none" else []
+            )
             results.append({
                 "case_id": case["id"],
                 "task_type": case["task_type"],
-                "model": model_name,
+                "model": ",".join(evaluated_models) or "none",
                 "answer": answer,
                 "quality": calculate_quality(answer, case["expected_terms"]),
                 "latency_seconds": calculate_latency(start, end),
-                "estimated_cost": estimate_cost(model_name),
+                "estimated_cost": round(
+                    sum(estimate_cost(name) for name in evaluated_models),
+                    6,
+                ),
                 "success": success,
                 "error": error,
             })

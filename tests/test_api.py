@@ -71,6 +71,44 @@ def test_chat_endpoint_returns_clear_service_unavailable(monkeypatch):
     assert "No model available" in response.json()["detail"]
 
 
+def test_chat_endpoint_includes_per_task_results():
+    app = create_app()
+
+    class CompletedOrchestrator:
+        last_task = "multi_task"
+        last_model = "gemini"
+        last_tools = []
+        last_task_results = [{
+            "id": "task_1",
+            "description": "Explain the result",
+            "task_type": "reasoning",
+            "depends_on": [],
+            "model": "gemini",
+            "response": "The result is clear.",
+            "validation": {
+                "valid": True,
+                "errors": [],
+                "checks": ["response_type", "non_empty"],
+            },
+        }]
+
+        def run(self, prompt):
+            return "The result is clear."
+
+    app.state.orchestrator = CompletedOrchestrator()
+    client = TestClient(app)
+
+    response = client.post(
+        "/chat",
+        json={"prompt": "Explain the result"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["task_results"][0]["model"] == "gemini"
+    assert response.json()["task_results"][0]["response"] == "The result is clear."
+    assert response.json()["task_results"][0]["validation"]["valid"] is True
+
+
 def test_rag_ingest_and_search_endpoints():
     client = TestClient(create_app())
 
